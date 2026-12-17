@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우당탕탕 분식집 대소동 | 4인 협동 아케이드 요리 게임</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #231208;
+        color: #FFF5E0;
+        font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      #game-wrapper {
+        width: min(96vw, calc((100vh - 76px) * 16 / 9));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      #unity-fullscreen-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #3B2010;
+        border: 3px solid #D99B43;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      }
+      #unity-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #3B2010;
+      }
+      #unity-loading-container {
+        position: absolute;
+        inset: 0;
+        background: rgba(35, 18, 8, 0.92);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        z-index: 10;
+      }
+      .loading-title {
+        font-size: 24px;
+        font-weight: 800;
+        color: #FFD666;
+      }
+      .loading-sub {
+        font-size: 14px;
+        color: #FFECC2;
+      }
+      #unity-progress-bar-empty {
+        width: 320px;
+        max-width: 80%;
+        height: 18px;
+        background: #4A2812;
+        border: 2px solid #D99B43;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      #unity-progress-bar-full {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #F59E0B, #FDE047);
+        transition: width 0.15s ease;
+      }
+      #unity-warning {
+        display: none;
+        width: 100%;
+        text-align: center;
+        font-size: 13px;
+      }
+      .footer-bar {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #361C0D;
+        border: 2px solid #8C5623;
+        border-radius: 10px;
+        padding: 7px 14px;
+        flex-wrap: wrap;
+      }
+      .footer-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+      }
+      .game-name {
+        font-size: 15px;
+        font-weight: 800;
+        color: #FFD666;
+      }
+      .keys-hint {
+        color: #F3DEC0;
+      }
+      .footer-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn {
+        border: none;
+        border-radius: 8px;
+        padding: 6px 13px;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        text-decoration: none;
+        font-family: inherit;
+        transition: transform 0.1s ease, filter 0.1s ease;
+      }
+      .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+      .btn-pdf { background: #F59E0B; color: #2B1304; }
+      .btn-full { background: #22C55E; color: #FFFFFF; }
+    </style>
+  </head>
+  <body>
+    <div id="game-wrapper">
+      <div id="unity-fullscreen-container">
+        <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+        <div id="unity-loading-container">
+          <div class="loading-title">🍢 우당탕탕 분식집 대소동 🥘</div>
+          <div class="loading-sub" id="loading-status">분식집 주방 준비 중... (0%)</div>
+          <div id="unity-progress-bar-empty">
+            <div id="unity-progress-bar-full"></div>
+          </div>
+        </div>
+      </div>
+      <div id="unity-warning"></div>
+      <div class="footer-bar">
+        <div class="footer-left">
+          <span class="game-name">우당탕탕 분식집 대소동</span>
+          <span class="keys-hint">이동: 방향키/WASD · 요리/서빙: <b>E</b> · 캐릭터: <b>1~4</b> · 이모티콘: <b>5~8</b> · 일시정지: <b>ESC</b></span>
+        </div>
+        <div class="footer-actions">
+          <a class="btn btn-pdf" href="tutorial.pdf" target="_blank" rel="noopener">📄 어린이 튜토리얼 (PDF)</a>
+          <button class="btn btn-full" id="unity-fullscreen-button" type="button">⛶ 전체 화면</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.querySelector("#unity-canvas");
+      const loadingContainer = document.querySelector("#unity-loading-container");
+      const progressBarFull = document.querySelector("#unity-progress-bar-full");
+      const loadingStatus = document.querySelector("#loading-status");
+
+      function unityShowBanner(msg, type) {
+        const warningBanner = document.querySelector("#unity-warning");
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? "block" : "none";
+        }
+        const div = document.createElement("div");
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type === "error") {
+          div.style = "background: #DC2626; color: white; padding: 8px; border-radius: 6px;";
+        } else {
+          if (type === "warning") div.style = "background: #FACC15; color: #222; padding: 8px; border-radius: 6px;";
+          setTimeout(() => {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      const buildUrl = "Build";
+      const loaderUrl = buildUrl + "/WebGL.loader.js";
+      const config = {
+        arguments: [],
+        dataUrl: buildUrl + "/WebGL.data.unityweb",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+        codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        fullscreenElementID: "unity-fullscreen-container",
+        companyName: "BunsikStudio",
+        productName: "BunsikKitchen",
+        productVersion: "1.0",
+        showBanner: unityShowBanner
+      };
+
+      const script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          const pct = Math.round(progress * 100);
+          progressBarFull.style.width = pct + "%";
+          loadingStatus.textContent = `분식집 주방 준비 중... (${pct}%)`;
+          if (progress >= 1) {
+            loadingContainer.style.display = "none";
+          }
+        }).then((unityInstance) => {
+          loadingContainer.style.display = "none";
+          document.querySelector("#unity-fullscreen-button").onclick = () => {
+            unityInstance.SetFullscreen(1);
+          };
+        }).catch((message) => {
+          loadingStatus.textContent = "로딩 오류: " + message;
+          alert(message);
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
