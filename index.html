@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
   <head>
     <meta charset="utf-8">
@@ -149,7 +149,7 @@
       <div class="footer-bar">
         <div class="footer-left">
           <span class="game-name">우당탕탕 분식집 대소동</span>
-          <span class="keys-hint">이동: 방향키/WASD · 요리/서빙: <b>E</b> · 캐릭터: <b>1~4</b> · 이모티콘: <b>5~8</b> · 일시정지: <b>ESC</b></span>
+          <span class="keys-hint">이동: 방향키/WASD · 요리/서빙: <b>E</b> · 비우기/취소: <b>Q</b> · 캐릭터: <b>1~4</b> · 이모티콘: <b>5~8</b> · 일시정지: <b>ESC</b></span>
         </div>
         <div class="footer-actions">
           <a class="btn btn-pdf" href="tutorial.pdf" target="_blank" rel="noopener">📄 어린이 튜토리얼 (PDF)</a>
@@ -185,12 +185,12 @@
       }
 
       const buildUrl = "Build";
-      const loaderUrl = buildUrl + "/WebGL.loader.js";
+      const loaderUrl = buildUrl + "/WebGL.loader.js?v=2";
       const config = {
         arguments: [],
-        dataUrl: buildUrl + "/WebGL.data.unityweb",
-        frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
-        codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+        dataUrl: buildUrl + "/WebGL.data.unityweb?v=2",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb?v=2",
+        codeUrl: buildUrl + "/WebGL.wasm.unityweb?v=2",
         streamingAssetsUrl: "StreamingAssets",
         fullscreenElementID: "unity-fullscreen-container",
         companyName: "BunsikStudio",
@@ -223,3 +223,4 @@
     </script>
   </body>
 </html>
+
